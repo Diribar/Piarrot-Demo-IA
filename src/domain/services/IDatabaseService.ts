@@ -1,6 +1,10 @@
 import type { Product } from "../entities/Product.js";
-import type { Inventory } from "../entities/Inventory.js";
-import type { Sale } from "../entities/Sale.js";
+import type {
+  Inventory,
+  InventoryWithProduct,
+  InventoryWithWarehouse,
+} from "../entities/Inventory.js";
+import type { Sale, SaleWithRelations } from "../entities/Sale.js";
 import type { Customer } from "../entities/Customer.js";
 
 /**
@@ -27,7 +31,7 @@ export interface IDatabaseService {
    * @param productId - The unique product identifier
    * @returns Array of inventory records for the product
    */
-  getInventoryByProductId(productId: string): Promise<Inventory[]>;
+  getInventoryByProductId(productId: string): Promise<InventoryWithWarehouse[]>;
 
   /**
    * Retrieves all sales within a specific date range.
@@ -35,14 +39,17 @@ export interface IDatabaseService {
    * @param endDate - End of the date range (inclusive)
    * @returns Array of sales within the date range
    */
-  getSalesByDateRange(startDate: Date, endDate: Date): Promise<Sale[]>;
+  getSalesByDateRange(
+    startDate: Date,
+    endDate: Date
+  ): Promise<SaleWithRelations[]>;
 
   /**
    * Retrieves all sales for a specific date.
    * @param date - The date to query sales for
    * @returns Array of sales on the specified date
    */
-  getSalesByDate(date: Date): Promise<Sale[]>;
+  getSalesByDate(date: Date): Promise<SaleWithRelations[]>;
 
   /**
    * Retrieves a customer by their unique identifier.
@@ -56,9 +63,7 @@ export interface IDatabaseService {
    * @param limit - Maximum number of products to return
    * @returns Array of products with their oldest inventory records
    */
-  getProductsWithOldestStock(
-    limit: number
-  ): Promise<Array<{ product: Product; inventory: Inventory }>>;
+  getProductsWithOldestStock(limit: number): Promise<InventoryWithProduct[]>;
 
   /**
    * Calculates total revenue for a specific month.

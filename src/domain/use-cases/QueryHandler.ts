@@ -239,10 +239,10 @@ export class QueryHandler implements IQueryHandler {
       const limit = args.limit || 10;
 
       // Fetch products with oldest stock
-      const productsWithStock =
+      const inventoryWithProduct =
         await this.databaseService.getProductsWithOldestStock(limit);
 
-      if (productsWithStock.length === 0) {
+      if (inventoryWithProduct.length === 0) {
         return {
           answer: "No products found with stock information.",
         };
@@ -250,18 +250,18 @@ export class QueryHandler implements IQueryHandler {
 
       // Format answer
       const answer = `Found ${
-        productsWithStock.length
+        inventoryWithProduct.length
       } product(s) with the oldest stock. The oldest is "${
-        productsWithStock[0]?.product.name
-      }" last restocked on ${productsWithStock[0]?.inventory.lastRestocked.toLocaleDateString()}.`;
+        inventoryWithProduct[0]?.product.name
+      }" last restocked on ${inventoryWithProduct[0]?.lastRestocked.toLocaleDateString()}.`;
 
       return {
         answer,
-        data: productsWithStock.map((item) => ({
+        data: inventoryWithProduct.map((item) => ({
           product: item.product,
-          lastRestocked: item.inventory.lastRestocked,
-          quantity: item.inventory.quantity,
-          warehouseId: item.inventory.warehouseId,
+          lastRestocked: item.lastRestocked,
+          quantity: item.quantity,
+          warehouseId: item.warehouseId,
         })),
         visualizationType: "table",
       };

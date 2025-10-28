@@ -1,12 +1,12 @@
 import { EntitySchema } from "typeorm";
-import type { Sale } from "../../../domain/entities/Sale.js";
+import type { SaleWithRelations } from "../../../domain/entities/Sale.js";
 
 /**
  * TypeORM EntitySchema for the Sale entity.
  * Maps the Sale interface to the 'sales' database table.
  * Foreign keys reference Product and Customer entities.
  */
-export const SaleSchema = new EntitySchema<Sale>({
+export const SaleSchema = new EntitySchema<SaleWithRelations>({
   name: "Sale",
   tableName: "sales",
   columns: {
@@ -29,6 +29,22 @@ export const SaleSchema = new EntitySchema<Sale>({
     },
     soldAt: {
       type: "datetime",
+    },
+  },
+  relations: {
+    product: {
+      type: "many-to-one",
+      target: "Product",
+      joinColumn: {
+        name: "productId",
+      },
+    },
+    customer: {
+      type: "many-to-one",
+      target: "Customer",
+      joinColumn: {
+        name: "customerId",
+      },
     },
   },
   indices: [

@@ -16,4 +16,6 @@ node_modules
 #!.yarn/cache
 .pnp.*
 
+dist
 wms-demo.db
+.env

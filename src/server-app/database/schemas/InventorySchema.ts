@@ -1,12 +1,18 @@
 import { EntitySchema } from "typeorm";
-import type { Inventory } from "../../../domain/entities/Inventory.js";
+import type {
+  Inventory,
+  InventoryWithProduct,
+  InventoryWithWarehouse,
+} from "../../../domain/entities/Inventory.js";
 
 /**
  * TypeORM EntitySchema for the Inventory entity.
  * Maps the Inventory interface to the 'inventory' database table.
  * Foreign keys reference Product and Warehouse entities.
  */
-export const InventorySchema = new EntitySchema<Inventory>({
+export const InventorySchema = new EntitySchema<
+  InventoryWithProduct & InventoryWithWarehouse
+>({
   name: "Inventory",
   tableName: "inventory",
   columns: {
@@ -26,6 +32,22 @@ export const InventorySchema = new EntitySchema<Inventory>({
     },
     lastRestocked: {
       type: "datetime",
+    },
+  },
+  relations: {
+    product: {
+      type: "many-to-one",
+      target: "Product",
+      joinColumn: {
+        name: "productId",
+      },
+    },
+    warehouse: {
+      type: "many-to-one",
+      target: "Warehouse",
+      joinColumn: {
+        name: "warehouseId",
+      },
     },
   },
   indices: [
