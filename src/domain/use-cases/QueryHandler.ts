@@ -54,6 +54,18 @@ export interface IQueryHandler {
 export class QueryHandler implements IQueryHandler {
   private readonly toolRegistry = createToolRegistry();
 
+  /**
+   * Returns the base system prompt for the AI assistant.
+   * This defines the AI's role, capabilities, and behavior guidelines.
+   */
+  static getSystemPrompt(): string {
+    return `You are an intelligent assistant for a Warehouse Management System (WMS). 
+You help users query and analyze warehouse data including products, inventory, sales, customers, and deliveries.
+You have access to several tools/functions that can retrieve specific data from the system.
+When a user asks a question, determine if you need to call any tools to answer it, or if you can respond directly.
+Be helpful, concise, and accurate in your responses.`;
+  }
+
   constructor(
     private readonly aiService: IAIService,
     private readonly databaseService: IDatabaseService

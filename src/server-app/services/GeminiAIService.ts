@@ -20,8 +20,9 @@ export class GeminiAIService implements IAIService {
   /**
    * Creates a new GeminiAIService instance.
    * @param apiKey - Google Gemini API key for authentication
+   * @param systemInstruction - System prompt defining the AI's role and behavior
    */
-  constructor(apiKey: string) {
+  constructor(apiKey: string, systemInstruction: string) {
     if (!apiKey) {
       throw new Error("Gemini API key is required");
     }
@@ -31,11 +32,7 @@ export class GeminiAIService implements IAIService {
     // Configure the model with function calling enabled and system instructions
     this.model = this.genAI.getGenerativeModel({
       model: "gemini-2.5-flash",
-      systemInstruction: `You are an intelligent assistant for a Warehouse Management System (WMS). 
-You help users query and analyze warehouse data including products, inventory, sales, customers, and deliveries.
-You have access to several tools/functions that can retrieve specific data from the system.
-When a user asks a question, determine if you need to call any tools to answer it, or if you can respond directly.
-Be helpful, concise, and accurate in your responses.`,
+      systemInstruction: systemInstruction,
       generationConfig: {
         temperature: 0.7,
         topK: 40,

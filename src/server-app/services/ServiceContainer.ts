@@ -53,8 +53,11 @@ export class ServiceContainer {
         );
       }
 
-      // Create AI service instance
-      this.aiService = new GeminiAIService(apiKey);
+      // Create AI service instance with system prompt from QueryHandler
+      this.aiService = new GeminiAIService(
+        apiKey,
+        QueryHandler.getSystemPrompt()
+      );
 
       // Create query handler with both services
       this.queryHandler = new QueryHandler(
