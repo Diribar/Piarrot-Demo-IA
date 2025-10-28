@@ -4,80 +4,163 @@ import { GeminiAIService } from "./GeminiAIService.js";
 import { QueryHandler } from "../../domain/use-cases/QueryHandler.js";
 
 /**
- * Service container interface defining all available services.
+ * Service container class providing singleton access to all application services.
+ * Ensures database initialization happens only once and services are reused across requests.
  */
-export interface ServiceContainer {
-  /** Database service for data access operations */
-  databaseService: DatabaseService;
+export class ServiceContainer {
+  private static instance: ServiceContainer | null = null;
+  private databaseService!: DatabaseService;
+  private aiService!: GeminiAIService;
+  private queryHandler!: QueryHandler;
+  private initialized: boolean = false;
 
-  /** AI service for natural language query processing */
-  aiService: GeminiAIService;
+  private constructor() {
+    // Private constructor to prevent direct instantiation
+  }
 
-  /** Query handler orchestrating AI and database operations */
-  queryHandler: QueryHandler;
-}
+  /**
+   * Get the singleton instance of the service container.
+   * Note: You must call initialize() before using the services.
+   */
+  public static getInstance(): ServiceContainer {
+    if (!ServiceContainer.instance) {
+      ServiceContainer.instance = new ServiceContainer();
+    }
+    return ServiceContainer.instance;
+  }
 
-/**
- * Initializes and returns all application services.
- * This function sets up the database connection and creates service instances
- * with proper dependency injection.
- *
- * @returns Promise resolving to an object containing all initialized services
- * @throws Error if database initialization or service creation fails
- */
-export async function getServices(): Promise<ServiceContainer> {
-  try {
-    // Initialize database connection
-    await initializeDatabase();
+  /**
+   * Initialize all services. Must be called before using any services.
+   * Safe to call multiple times - will only initialize once.
+   */
+  public async initialize(): Promise<void> {
+    if (this.initialized) {
+      return; // Already initialized
+    }
 
-    // Create database service instance
-    const databaseService = new DatabaseService(AppDataSource);
+    try {
+      // Initialize database connection
+      await initializeDatabase();
 
-    // Get API key from environment
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+      // Create database service instance
+      this.databaseService = new DatabaseService(AppDataSource);
+
+      // Get API key from environment
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        throw new Error(
+          "GEMINI_API_KEY environment variable is required. Please set it in your .env file."
+        );
+      }
+
+      // Create AI service instance
+      this.aiService = new GeminiAIService(apiKey);
+
+      // Create query handler with both services
+      this.queryHandler = new QueryHandler(
+        this.aiService,
+        this.databaseService
+      );
+
+      this.initialized = true;
+      console.log("✅ Service container initialized successfully");
+    } catch (error) {
+      console.error("❌ Error initializing services:", error);
       throw new Error(
-        "GEMINI_API_KEY environment variable is required. Please set it in your .env file."
+        `Failed to initialize services: ${
+          error instanceof Error ? error.message : String(error)
+        }`
       );
     }
+  }
 
-    // Create AI service instance
-    const aiService = new GeminiAIService(apiKey);
+  /**
+   * Get the database service instance.
+   * @throws Error if services haven't been initialized
+   */
+  public getDatabaseService(): DatabaseService {
+    this.ensureInitialized();
+    return this.databaseService;
+  }
 
-    // Create query handler with both services
-    const queryHandler = new QueryHandler(aiService, databaseService);
+  /**
+   * Get the AI service instance.
+   * @throws Error if services haven't been initialized
+   */
+  public getAIService(): GeminiAIService {
+    this.ensureInitialized();
+    return this.aiService;
+  }
 
-    return {
-      databaseService,
-      aiService,
-      queryHandler,
-    };
-  } catch (error) {
-    console.error("❌ Error initializing services:", error);
-    throw new Error(
-      `Failed to initialize services: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
+  /**
+   * Get the query handler instance.
+   * @throws Error if services haven't been initialized
+   */
+  public getQueryHandler(): QueryHandler {
+    this.ensureInitialized();
+    return this.queryHandler;
+  }
+
+  /**
+   * Check if services have been initialized.
+   */
+  public isInitialized(): boolean {
+    return this.initialized;
+  }
+
+  /**
+   * Cleanup function to close database connections and release resources.
+   * Should be called when shutting down the application.
+   */
+  public async close(): Promise<void> {
+    try {
+      if (AppDataSource.isInitialized) {
+        await AppDataSource.destroy();
+        console.log("✅ Database connection closed successfully");
+      }
+      this.initialized = false;
+    } catch (error) {
+      console.error("❌ Error closing services:", error);
+      throw new Error(
+        `Failed to close services: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  }
+
+  /**
+   * Ensure services have been initialized before use.
+   * @throws Error if not initialized
+   */
+  private ensureInitialized(): void {
+    if (!this.initialized) {
+      throw new Error(
+        "ServiceContainer has not been initialized. Call initialize() first."
+      );
+    }
   }
 }
 
+// Legacy functions for backward compatibility
+
 /**
- * Cleanup function to close database connections and release resources.
- * Should be called when shutting down the application.
+ * @deprecated Use ServiceContainer.getInstance().initialize() instead
+ */
+export async function getServices() {
+  const container = ServiceContainer.getInstance();
+  await container.initialize();
+  return {
+    databaseService: container.getDatabaseService(),
+    aiService: container.getAIService(),
+    queryHandler: container.getQueryHandler(),
+  };
+}
+
+/**
+ * @deprecated Use ServiceContainer.getInstance().close() instead
  */
 export async function closeServices(): Promise<void> {
-  try {
-    if (AppDataSource.isInitialized) {
-      await AppDataSource.destroy();
-      console.log("✅ Database connection closed successfully");
-    }
-  } catch (error) {
-    console.error("❌ Error closing services:", error);
-    throw new Error(
-      `Failed to close services: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-  }
+  const container = ServiceContainer.getInstance();
+  await container.close();
 }

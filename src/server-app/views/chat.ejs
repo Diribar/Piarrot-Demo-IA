@@ -1,0 +1,52 @@
+<div class="chat-container">
+  <!-- Chat messages area -->
+  <div id="chat-messages" class="chat-messages">
+    <!-- Welcome message -->
+    <div class="message assistant-message">
+      <div class="message-content">
+        <p>👋 Hello! I'm your WMS AI assistant. I can help you with:</p>
+        <ul>
+          <li>Today's sales and revenue</li>
+          <li>Product stock levels</li>
+          <li>Products with the oldest inventory</li>
+          <li>Customer deliveries by date</li>
+          <li>Monthly profitability reports</li>
+        </ul>
+        <p>What would you like to know?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Example questions -->
+  <div class="example-questions">
+    <button class="example-btn" data-query="Show me today's sales">
+      Today's sales
+    </button>
+    <button
+      class="example-btn"
+      data-query="What products have been in stock the longest?"
+    >
+      Oldest stock
+    </button>
+    <button
+      class="example-btn"
+      data-query="What's my revenue for October 2025?"
+    >
+      Monthly revenue
+    </button>
+  </div>
+
+  <!-- Input area -->
+  <div class="chat-input-container">
+    <form id="chat-form">
+      <input
+        type="text"
+        id="user-input"
+        placeholder="Ask a question about your warehouse..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="send-button">Send</button>
+    </form>
+  </div>
+</div>
