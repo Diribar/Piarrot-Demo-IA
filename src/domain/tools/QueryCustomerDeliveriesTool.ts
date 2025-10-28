@@ -60,7 +60,14 @@ export const queryCustomerDeliveriesTool: Tool<
   async execute(params, databaseService) {
     const dateStr = params.date;
 
+    console.log(
+      `      🚚 [query_customer_deliveries] Querying deliveries for date: ${dateStr}`
+    );
+
     if (!dateStr) {
+      console.log(
+        `      ❌ [query_customer_deliveries] Missing date parameter`
+      );
       throw new Error("Date is required to query customer deliveries");
     }
 
@@ -68,6 +75,9 @@ export const queryCustomerDeliveriesTool: Tool<
     const date = new Date(dateStr);
 
     if (isNaN(date.getTime())) {
+      console.log(
+        `      ❌ [query_customer_deliveries] Invalid date format: ${dateStr}`
+      );
       throw new Error(
         `Invalid date format: ${dateStr}. Please use ISO format (YYYY-MM-DD)`
       );
@@ -78,8 +88,23 @@ export const queryCustomerDeliveriesTool: Tool<
       await databaseService.getCustomerDeliveriesByDate(date);
 
     if (customerDeliveries.length === 0) {
+      console.log(
+        `      ⚠️ [query_customer_deliveries] No deliveries found for ${date.toISOString()}`
+      );
       throw new Error(`No deliveries found for ${date.toISOString()}`);
     }
+
+    console.log(
+      `      🚚 [query_customer_deliveries] Found ${customerDeliveries.length} customer(s) with deliveries`
+    );
+
+    const totalDeliveries = customerDeliveries.reduce(
+      (sum, cd) => sum + cd.sales.length,
+      0
+    );
+    console.log(
+      `      🚚 [query_customer_deliveries] Total deliveries: ${totalDeliveries}`
+    );
 
     // Return raw data
     return {
@@ -92,10 +117,7 @@ export const queryCustomerDeliveriesTool: Tool<
       })),
       summary: {
         totalCustomers: customerDeliveries.length,
-        totalDeliveries: customerDeliveries.reduce(
-          (sum, cd) => sum + cd.sales.length,
-          0
-        ),
+        totalDeliveries,
       },
     };
   },

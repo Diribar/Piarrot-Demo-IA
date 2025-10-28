@@ -53,7 +53,14 @@ export const queryProductStockTool: Tool<
   async execute(params, databaseService) {
     const productId = params.productId || params.sku;
 
+    console.log(
+      `      📦 [query_product_stock] Checking stock for product: ${
+        productId || "N/A"
+      }`
+    );
+
     if (!productId) {
+      console.log(`      ❌ [query_product_stock] Missing product ID/SKU`);
       throw new Error("Product ID or SKU is required");
     }
 
@@ -61,18 +68,33 @@ export const queryProductStockTool: Tool<
     const product = await databaseService.getProductById(productId);
 
     if (!product) {
+      console.log(
+        `      ❌ [query_product_stock] Product not found: ${productId}`
+      );
       throw new Error(`Product with ID/SKU "${productId}" not found`);
     }
+
+    console.log(
+      `      📦 [query_product_stock] Product found: ${product.name} (ID: ${product.id})`
+    );
 
     // Fetch inventory records for the product
     const inventoryRecords = await databaseService.getInventoryByProductId(
       product.id
     );
 
+    console.log(
+      `      📦 [query_product_stock] Found ${inventoryRecords.length} inventory record(s)`
+    );
+
     // Aggregate total quantity across all warehouses
     const totalQuantity = inventoryRecords.reduce(
       (sum, inv) => sum + inv.quantity,
       0
+    );
+
+    console.log(
+      `      📦 [query_product_stock] Total quantity: ${totalQuantity} units`
     );
 
     // Return raw data

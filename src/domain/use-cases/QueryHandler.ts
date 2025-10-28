@@ -72,6 +72,11 @@ export class QueryHandler implements IQueryHandler {
    */
   async handleQuery(userQuestion: string): Promise<QueryResult> {
     try {
+      console.log("\n" + "=".repeat(80));
+      console.log("🤖 [QueryHandler] Starting query processing");
+      console.log("📝 User Question:", userQuestion);
+      console.log("=".repeat(80));
+
       const conversationHistory: ConversationMessage[] = [];
       const maxIterations = 5;
       let iteration = 0;
@@ -83,11 +88,26 @@ export class QueryHandler implements IQueryHandler {
       });
 
       while (iteration < maxIterations) {
+        console.log(`\n${"─".repeat(80)}`);
+        console.log(
+          `🔄 [QueryHandler] Iteration ${iteration + 1}/${maxIterations}`
+        );
+        console.log(`${"─".repeat(80)}`);
+
         // Step 1: Get AI response with potential tool calls
+        console.log("🧠 [QueryHandler] Sending query to AI service...");
         const aiResult = await this.aiService.query(
           userQuestion,
           conversationHistory
         );
+
+        console.log("📤 [QueryHandler] AI Response received:");
+        console.log(
+          "   Response:",
+          aiResult.response.substring(0, 200) +
+            (aiResult.response.length > 200 ? "..." : "")
+        );
+        console.log("   Tool Calls:", aiResult.toolCalls?.length || 0);
 
         // Step 2: Add AI response to conversation history
         conversationHistory.push({
@@ -98,13 +118,35 @@ export class QueryHandler implements IQueryHandler {
         // Step 3: Check if AI made any tool calls
         if (!aiResult.toolCalls || aiResult.toolCalls.length === 0) {
           // No more tools needed, return final answer
+          console.log(
+            "\n✅ [QueryHandler] No tool calls needed - returning final answer"
+          );
+          console.log("=".repeat(80) + "\n");
           return {
             answer: aiResult.response,
           };
         }
 
+        console.log(
+          `🔧 [QueryHandler] AI requested ${aiResult.toolCalls.length} tool call(s):`
+        );
+        aiResult.toolCalls.forEach((tc, idx) => {
+          console.log(
+            `   ${idx + 1}. ${tc.name}(${JSON.stringify(tc.arguments)})`
+          );
+        });
+
         // Step 4: Execute ALL tool calls and collect results
         const toolResults = await this.executeAllTools(aiResult.toolCalls);
+
+        console.log("📊 [QueryHandler] Tool execution completed:");
+        toolResults.forEach((tr, idx) => {
+          console.log(
+            `   ${idx + 1}. ${tr.toolName}: ${
+              tr.result.error ? "❌ Error" : "✓ Success"
+            }`
+          );
+        });
 
         // Step 5: Add tool results to conversation history as context for next iteration
         conversationHistory.push({
@@ -116,6 +158,8 @@ export class QueryHandler implements IQueryHandler {
       }
 
       // Max iterations reached - return last response with warning
+      console.log("\n⚠️ [QueryHandler] Max iterations reached");
+      console.log("=".repeat(80) + "\n");
       return {
         answer:
           "I apologize, but I couldn't complete the request within the allowed number of steps. Please try rephrasing your question or breaking it into smaller parts.",
@@ -124,6 +168,8 @@ export class QueryHandler implements IQueryHandler {
       // Handle errors gracefully
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error occurred";
+      console.log("\n❌ [QueryHandler] Error occurred:", errorMessage);
+      console.log("=".repeat(80) + "\n");
       return {
         answer: `I encountered an error while processing your question: ${errorMessage}`,
       };
@@ -140,6 +186,10 @@ export class QueryHandler implements IQueryHandler {
   private async executeAllTools(
     toolCalls: Array<{ name: string; arguments: Record<string, any> }>
   ): Promise<Array<{ toolName: string; result: any }>> {
+    console.log(
+      `\n🔧 [QueryHandler] Executing ${toolCalls.length} tool(s) in parallel...`
+    );
+
     // Execute all tools in parallel
     const toolPromises = toolCalls.map(async (toolCall) => {
       try {
@@ -154,6 +204,10 @@ export class QueryHandler implements IQueryHandler {
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : "Unknown error";
+        console.log(
+          `❌ [QueryHandler] Tool ${toolCall.name} failed:`,
+          errorMessage
+        );
         return {
           toolName: toolCall.name,
           result: { error: errorMessage },
@@ -176,13 +230,26 @@ export class QueryHandler implements IQueryHandler {
     toolName: string,
     args: Record<string, any>
   ): Promise<any> {
+    console.log(
+      `   🔨 [Tool:${toolName}] Starting execution with args:`,
+      JSON.stringify(args)
+    );
+
     const tool = this.toolRegistry.get(toolName);
 
     if (!tool) {
+      console.log(`   ❌ [Tool:${toolName}] Tool not found in registry`);
       throw new Error(`Unknown tool: ${toolName}`);
     }
 
+    const startTime = Date.now();
+
     // Execute tool with database service
-    return tool.execute(args, this.databaseService);
+    const result = await tool.execute(args, this.databaseService);
+
+    const duration = Date.now() - startTime;
+    console.log(`   ✅ [Tool:${toolName}] Completed in ${duration}ms`);
+
+    return result;
   }
 }

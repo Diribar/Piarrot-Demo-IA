@@ -42,15 +42,27 @@ export const queryTodaysSalesTool: Tool<
   },
 
   async execute(params, databaseService) {
+    console.log(`      📅 [query_todays_sales] Querying today's sales...`);
+
     // Get today's date at midnight
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    console.log(
+      `      📅 [query_todays_sales] Target date: ${today.toISOString()}`
+    );
+
     // Fetch sales from database
     const sales = await databaseService.getSalesByDate(today);
 
+    console.log(`      📅 [query_todays_sales] Found ${sales.length} sales`);
+
     // Calculate total revenue
     const totalRevenue = sales.reduce((sum, sale) => sum + sale.amount, 0);
+
+    console.log(
+      `      📅 [query_todays_sales] Total revenue: $${totalRevenue.toFixed(2)}`
+    );
 
     // Return raw data
     return {

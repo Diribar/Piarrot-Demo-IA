@@ -55,7 +55,14 @@ export const queryMonthlyProfitabilityTool: Tool<
     const year = params.year;
     const month = params.month;
 
+    console.log(
+      `      💰 [query_monthly_profitability] Calculating profitability for ${year}-${month}`
+    );
+
     if (!year || !month) {
+      console.log(
+        `      ❌ [query_monthly_profitability] Missing year or month parameter`
+      );
       throw new Error(
         "Both year and month are required to query profitability"
       );
@@ -63,6 +70,9 @@ export const queryMonthlyProfitabilityTool: Tool<
 
     // Validate month range
     if (month < 1 || month > 12) {
+      console.log(
+        `      ❌ [query_monthly_profitability] Invalid month: ${month}`
+      );
       throw new Error(
         `Invalid month: ${month}. Month must be between 1 and 12`
       );
@@ -71,9 +81,19 @@ export const queryMonthlyProfitabilityTool: Tool<
     // Fetch monthly revenue
     const revenue = await databaseService.getMonthlyRevenue(year, month);
 
+    console.log(
+      `      💰 [query_monthly_profitability] Revenue: $${revenue.toFixed(2)}`
+    );
+
     // Calculate profitability (assume 30% margin for demo)
     const profitMargin = 0.3;
     const profit = revenue * profitMargin;
+
+    console.log(
+      `      💰 [query_monthly_profitability] Profit (${
+        profitMargin * 100
+      }% margin): $${profit.toFixed(2)}`
+    );
 
     // Month names
     const monthNames = [

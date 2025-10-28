@@ -55,12 +55,33 @@ export const queryLongestStockedProductsTool: Tool<
   async execute(params, databaseService) {
     const limit = params.limit || 10;
 
+    console.log(
+      `      📊 [query_longest_stocked_products] Finding top ${limit} oldest stock items...`
+    );
+
     // Fetch products with oldest stock
     const inventoryWithProduct =
       await databaseService.getProductsWithOldestStock(limit);
 
     if (inventoryWithProduct.length === 0) {
+      console.log(
+        `      ❌ [query_longest_stocked_products] No products with stock found`
+      );
       throw new Error("No products found with stock information");
+    }
+
+    console.log(
+      `      📊 [query_longest_stocked_products] Found ${inventoryWithProduct.length} product(s)`
+    );
+    if (inventoryWithProduct.length > 0) {
+      const oldest = inventoryWithProduct[0];
+      if (oldest) {
+        console.log(
+          `      📊 [query_longest_stocked_products] Oldest: ${
+            oldest.product.name
+          } (${oldest.lastRestocked.toISOString()})`
+        );
+      }
     }
 
     // Return raw data
