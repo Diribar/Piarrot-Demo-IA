@@ -7,6 +7,14 @@ const sendButton = document.getElementById("send-button");
 
 marked.use({
   gfm: true,
+  renderer: {
+    table(token) {
+      const defaultTable = marked.Renderer.prototype.table.call(this, token);
+
+      // Wrap it with a div
+      return `<div class="data-table-container">\n${defaultTable}</div>\n`;
+    },
+  },
 });
 
 // Event listeners
