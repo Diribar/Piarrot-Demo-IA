@@ -1,5 +1,5 @@
 /**
- * Test script to verify Phase 3 service implementations.
+ * Test script to verify service implementations.
  * Tests DatabaseService and GeminiAIService independently.
  */
 
@@ -7,7 +7,7 @@ import { getServices, closeServices } from "../services/ServiceContainer.js";
 
 async function testServices() {
   try {
-    console.log("🧪 Testing Phase 3 Service Layer Implementation\n");
+    console.log("🧪 Testing Service Layer Implementation\n");
 
     // Initialize services
     console.log("📦 Initializing services...");
@@ -91,11 +91,6 @@ async function testServices() {
       );
       console.log(`✅ Query handled successfully`);
       console.log(`   Answer: ${queryResult.answer.substring(0, 150)}...`);
-      console.log(
-        `   Has data: ${
-          queryResult.data !== null && queryResult.data !== undefined
-        }\n`
-      );
     } catch (error) {
       console.log(
         `⚠️  QueryHandler test skipped (likely missing API key): ${

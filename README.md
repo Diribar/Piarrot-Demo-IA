@@ -1,4 +1,4 @@
-# WMS AI Query Demo - Phase 4 Complete ✅
+# WMS AI Query Demo
 
 An AI-powered Warehouse Management System query interface using Express, EJS, and Google Gemini AI.
 
@@ -82,27 +82,60 @@ Open your browser and navigate to:
 
 ```
 src/
-├── domain/                    # Domain layer (Phase 1 & 1.5)
-│   ├── entities/             # TypeORM entities
+├── domain/                    # Domain layer
+│   ├── entities/             # Domain entities
+│   │   ├── Customer.ts
+│   │   ├── Inventory.ts
+│   │   ├── Product.ts
+│   │   ├── Sale.ts
+│   │   └── Warehouse.ts
 │   ├── services/             # Service interfaces
+│   │   ├── IAIService.ts
+│   │   └── IDatabaseService.ts
 │   ├── tools/                # AI function tools
-│   └── use-cases/            # Business logic
+│   │   ├── base.ts
+│   │   ├── index.ts
+│   │   ├── QueryCustomerDeliveriesTool.ts
+│   │   ├── QueryLongestStockedProductsTool.ts
+│   │   ├── QueryMonthlyProfitabilityTool.ts
+│   │   ├── QueryProductStockTool.ts
+│   │   └── QueryTodaysSalesTool.ts
+│   ├── use-cases/            # Business logic
+│   │   ├── QueryHandler.ts
+│   │   └── types.ts
+│   └── index.ts
 │
-└── server-app/               # Server layer (Phases 2-4)
-    ├── database/             # TypeORM setup & schemas (Phase 2)
-    ├── services/             # Service implementations (Phase 3)
-    ├── scripts/              # Utility scripts (Phase 3)
-    ├── routes/               # Express routes (Phase 4)
-    │   ├── index.ts         # Main routes
-    │   └── api.ts           # API routes
-    ├── views/                # EJS templates (Phase 4)
-    │   ├── layout.ejs       # Main layout
-    │   └── chat.ejs         # Chat interface
-    ├── public/               # Static files (Phase 4)
+└── server-app/               # Server application layer
+    ├── database/             # TypeORM setup & schemas
+    │   ├── schemas/
+    │   │   ├── CustomerSchema.ts
+    │   │   ├── InventorySchema.ts
+    │   │   ├── ProductSchema.ts
+    │   │   ├── SaleSchema.ts
+    │   │   └── WarehouseSchema.ts
+    │   ├── data-source.ts
+    │   └── seed-helpers.ts
+    ├── services/             # Service implementations
+    │   ├── DatabaseService.ts
+    │   ├── GeminiAIService.ts
+    │   ├── ServiceContainer.ts
+    │   └── index.ts
+    ├── scripts/              # Utility scripts
+    │   ├── seed-db.ts
+    │   └── test-services.ts
+    ├── routes/               # Express routes
+    │   ├── index.ts
+    │   └── api.ts
+    ├── views/                # EJS templates
+    │   ├── errors/
+    │   │   ├── 404.ejs
+    │   │   └── 500.ejs
+    │   └── chat.ejs
+    ├── public/               # Static assets
     │   ├── css/
-    │   │   └── style.css    # Styles
+    │   │   └── style.css
     │   └── js/
-    │       └── chat.js      # Client-side logic
+    │       └── chat.js
     ├── express-app.ts        # Express configuration
     └── server.ts             # Server entry point
 ```
@@ -152,18 +185,22 @@ Try asking questions like:
 - **AI:** Google Gemini AI
 - **Dev Tools:** tsx, TypeScript
 
-## Features Implemented (Phase 4)
+## Features
 
 ✅ Express server configuration with middleware  
 ✅ Route handlers for main page and API  
-✅ EJS template system with layout  
+✅ EJS template system  
 ✅ Responsive chat interface  
 ✅ Client-side JavaScript for API communication  
 ✅ Loading states and error handling  
 ✅ Data visualization (tables, cards, lists)  
 ✅ Professional CSS styling  
 ✅ Mobile-friendly responsive design  
-✅ Graceful server shutdown
+✅ Graceful server shutdown  
+✅ SQLite database with TypeORM  
+✅ Google Gemini AI integration  
+✅ Natural language query processing  
+✅ Tool-based AI function calling
 
 ## Troubleshooting
 
@@ -182,15 +219,18 @@ Try asking questions like:
 - Change the `PORT` in your `.env` file
 - Or stop the process using port 3000
 
-## Next Steps (Phase 5)
+## Potential Enhancements
 
-Phase 5 will focus on:
+Future improvements could include:
 
 - Integration testing
 - Additional query types
 - Enhanced error handling
 - Performance optimizations
 - Deployment configuration
+- User authentication
+- Query history persistence
+- Export functionality
 
 ---
 
