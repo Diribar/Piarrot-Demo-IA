@@ -1,4 +1,8 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import {
+  GoogleGenerativeAI,
+  GenerativeModel,
+  type FunctionDeclaration,
+} from "@google/generative-ai";
 import type {
   IAIService,
   AIQueryResult,
@@ -11,7 +15,7 @@ import { getGeminiToolDeclarations } from "../../domain/tools/index.js";
  */
 export class GeminiAIService implements IAIService {
   private genAI: GoogleGenerativeAI;
-  private model: any;
+  private model: GenerativeModel;
 
   /**
    * Creates a new GeminiAIService instance.
@@ -24,9 +28,14 @@ export class GeminiAIService implements IAIService {
 
     this.genAI = new GoogleGenerativeAI(apiKey);
 
-    // Configure the model with function calling enabled
+    // Configure the model with function calling enabled and system instructions
     this.model = this.genAI.getGenerativeModel({
       model: "gemini-2.5-flash",
+      systemInstruction: `You are an intelligent assistant for a Warehouse Management System (WMS). 
+You help users query and analyze warehouse data including products, inventory, sales, customers, and deliveries.
+You have access to several tools/functions that can retrieve specific data from the system.
+When a user asks a question, determine if you need to call any tools to answer it, or if you can respond directly.
+Be helpful, concise, and accurate in your responses.`,
       generationConfig: {
         temperature: 0.7,
         topK: 40,
@@ -45,10 +54,62 @@ export class GeminiAIService implements IAIService {
   }
 
   /**
+   * Transforms conversation history from the generic format to Gemini's expected format.
+   * Includes ALL messages from the conversation history.
+   * Properly handles tool results by converting them to function response format.
+   *
+   * @param history - Conversation history in generic format
+   * @returns History formatted for Gemini API
+   */
+  private transformConversationHistory(
+    history: Array<{ role: string; content: string }>
+  ): Array<{ role: "user" | "model"; parts: any[] }> {
+    const result: Array<{ role: "user" | "model"; parts: any[] }> = [];
+
+    for (const msg of history) {
+      if (msg.role === "user") {
+        result.push({
+          role: "user",
+          parts: [{ text: msg.content }],
+        });
+      } else if (msg.role === "assistant") {
+        result.push({
+          role: "model",
+          parts: [{ text: msg.content }],
+        });
+      } else if (msg.role === "tool") {
+        // Tool results should be sent as user messages with function response parts
+        try {
+          const toolResults = JSON.parse(msg.content);
+          const functionResponseParts = toolResults.map((tr: any) => ({
+            functionResponse: {
+              name: tr.toolName,
+              response: tr.result,
+            },
+          }));
+
+          result.push({
+            role: "user",
+            parts: functionResponseParts,
+          });
+        } catch (error) {
+          // If parsing fails, send as plain text
+          result.push({
+            role: "user",
+            parts: [{ text: msg.content }],
+          });
+        }
+      }
+    }
+
+    return result;
+  }
+
+  /**
    * Processes a natural language query using Gemini AI.
    * The AI will analyze the query and determine which tools (if any) to call.
    *
-   * @param userMessage - The user's question or request
+   * @param userMessage - The user's question or request (not used when conversationHistory is provided)
    * @param conversationHistory - Optional array of previous messages in the conversation
    * @returns AI-generated result including response and any tool calls
    */
@@ -57,34 +118,22 @@ export class GeminiAIService implements IAIService {
     conversationHistory?: Array<{ role: string; content: string }>
   ): Promise<AIQueryResult> {
     try {
-      // Build the conversation context
-      const messages = [];
+      // Transform conversation history to Gemini's expected format
+      const contents = this.transformConversationHistory(
+        conversationHistory || []
+      );
 
-      // Add system context
-      const systemContext = `You are an intelligent assistant for a Warehouse Management System (WMS). 
-You help users query and analyze warehouse data including products, inventory, sales, customers, and deliveries.
-You have access to several tools/functions that can retrieve specific data from the system.
-When a user asks a question, determine if you need to call any tools to answer it, or if you can respond directly.
-Be helpful, concise, and accurate in your responses.`;
-
-      // Add conversation history if provided
-      if (conversationHistory && conversationHistory.length > 0) {
-        messages.push(...conversationHistory);
-      }
-
-      // Add the current user message
-      messages.push({
-        role: "user",
-        content: `${systemContext}\n\nUser question: ${userMessage}`,
+      // Use generateContent with the full conversation history
+      const result = await this.model.generateContent({
+        contents: contents,
+        tools: [
+          {
+            functionDeclarations:
+              this.getToolDeclarations() as FunctionDeclaration[],
+          },
+        ],
       });
 
-      // Call Gemini with function calling enabled
-      const chat = this.model.startChat({
-        tools: [{ functionDeclarations: this.getToolDeclarations() }],
-        history: conversationHistory || [],
-      });
-
-      const result = await chat.sendMessage(userMessage);
       const response = result.response;
 
       // Check if the model returned function calls
