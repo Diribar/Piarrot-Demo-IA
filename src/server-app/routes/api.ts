@@ -9,7 +9,7 @@ const router = Router();
  * Process user query through the AI system
  *
  * Request body: { query: string }
- * Response: { answer: string, data?: any, visualizationType?: string }
+ * Response: { answer: string }
  */
 router.post("/query", async (req: Request, res: Response) => {
   try {
@@ -35,11 +35,7 @@ router.post("/query", async (req: Request, res: Response) => {
     console.log(`[API] Query processed successfully`);
 
     // Return the result
-    return res.json({
-      answer: result.answer,
-      data: result.data,
-      visualizationType: result.visualizationType,
-    });
+    return res.json(result);
   } catch (error) {
     console.error("[API] Error processing query:", error);
 

@@ -20,12 +20,6 @@ export interface ConversationMessage {
 export interface QueryResult {
   /** The AI-generated answer to the user's question */
   answer: string;
-
-  /** Optional structured data to display */
-  data?: any;
-
-  /** Optional hint for how to visualize the data */
-  visualizationType?: "table" | "card" | "list";
 }
 
 /**

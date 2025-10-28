@@ -5,6 +5,10 @@ const chatMessages = document.getElementById("chat-messages");
 const exampleButtons = document.querySelectorAll(".example-btn");
 const sendButton = document.getElementById("send-button");
 
+marked.use({
+  gfm: true,
+});
+
 // Event listeners
 chatForm.addEventListener("submit", handleSubmit);
 exampleButtons.forEach((btn) =>
@@ -73,7 +77,7 @@ async function sendQuery(query) {
     }
 
     // Add assistant response to chat
-    addAssistantMessage(data.answer, data.data, data.visualizationType);
+    addAssistantMessage(data.answer);
   } catch (error) {
     console.error("Error sending query:", error);
     removeLoadingIndicator(loadingId);
@@ -106,27 +110,14 @@ function addUserMessage(message) {
 /**
  * Add assistant message to chat with optional data visualization
  */
-function addAssistantMessage(answer, data, visualizationType) {
+function addAssistantMessage(answer) {
   const messageDiv = document.createElement("div");
   messageDiv.className = "message assistant-message";
 
-  let contentHtml = `<p>${escapeHtml(answer)}</p>`;
+  // Parse markdown in the answer
+  let contentHtml = marked.parse(answer);
 
-  // Add data visualization if present
-  if (data) {
-    if (visualizationType === "table") {
-      contentHtml += renderTable(data);
-    } else if (visualizationType === "card") {
-      contentHtml += renderCards(data);
-    } else if (visualizationType === "list") {
-      contentHtml += renderList(data);
-    } else {
-      // Default: show as JSON
-      contentHtml += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
-    }
-  }
-
-  messageDiv.innerHTML = `<div class="message-content">${contentHtml}</div>`;
+  messageDiv.innerHTML = `<div class="message-content markdown-content">${contentHtml}</div>`;
   chatMessages.appendChild(messageDiv);
   scrollToBottom();
 }
@@ -183,154 +174,6 @@ function removeLoadingIndicator(loadingId) {
  */
 function scrollToBottom() {
   chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-/**
- * Render data as HTML table
- */
-function renderTable(data) {
-  if (!Array.isArray(data) || data.length === 0) {
-    return "<p>No data to display</p>";
-  }
-
-  const headers = Object.keys(data[0]);
-
-  let tableHtml =
-    '<div class="data-table-container"><table class="data-table">';
-
-  // Table header
-  tableHtml += "<thead><tr>";
-  headers.forEach((header) => {
-    tableHtml += `<th>${escapeHtml(formatHeader(header))}</th>`;
-  });
-  tableHtml += "</tr></thead>";
-
-  // Table body
-  tableHtml += "<tbody>";
-  data.forEach((row) => {
-    tableHtml += "<tr>";
-    headers.forEach((header) => {
-      const value = row[header];
-      tableHtml += `<td>${escapeHtml(formatValue(header, value))}</td>`;
-    });
-    tableHtml += "</tr>";
-  });
-  tableHtml += "</tbody>";
-
-  tableHtml += "</table></div>";
-  return tableHtml;
-}
-
-/**
- * Render data as cards
- */
-function renderCards(data) {
-  if (!Array.isArray(data) || data.length === 0) {
-    return "<p>No data to display</p>";
-  }
-
-  let cardsHtml = '<div class="cards-container">';
-
-  data.forEach((item) => {
-    cardsHtml += '<div class="data-card">';
-    Object.entries(item).forEach(([key, value]) => {
-      cardsHtml += `
-        <div class="card-row">
-          <span class="card-label">${escapeHtml(formatHeader(key))}:</span>
-          <span class="card-value">${escapeHtml(formatValue(key, value))}</span>
-        </div>
-      `;
-    });
-    cardsHtml += "</div>";
-  });
-
-  cardsHtml += "</div>";
-  return cardsHtml;
-}
-
-/**
- * Render data as list
- */
-function renderList(data) {
-  if (!Array.isArray(data) || data.length === 0) {
-    return "<p>No data to display</p>";
-  }
-
-  let listHtml = '<ul class="data-list">';
-
-  data.forEach((item) => {
-    if (typeof item === "string") {
-      listHtml += `<li>${escapeHtml(item)}</li>`;
-    } else {
-      const entries = Object.entries(item);
-      const displayText = entries
-        .map(
-          ([key, value]) => `${formatHeader(key)}: ${formatValue(key, value)}`
-        )
-        .join(", ");
-      listHtml += `<li>${escapeHtml(displayText)}</li>`;
-    }
-  });
-
-  listHtml += "</ul>";
-  return listHtml;
-}
-
-/**
- * Format header text (convert camelCase to Title Case)
- */
-function formatHeader(text) {
-  return text
-    .replace(/([A-Z])/g, " $1")
-    .replace(/^./, (str) => str.toUpperCase())
-    .trim();
-}
-
-/**
- * Format value based on type and key name
- */
-function formatValue(key, value) {
-  if (value === null || value === undefined) {
-    return "N/A";
-  }
-
-  const keyLower = key.toLowerCase();
-
-  // Format currency
-  if (
-    keyLower.includes("price") ||
-    keyLower.includes("revenue") ||
-    keyLower.includes("total") ||
-    keyLower.includes("amount")
-  ) {
-    const num = parseFloat(value);
-    if (!isNaN(num)) {
-      return `$${num.toFixed(2)}`;
-    }
-  }
-
-  // Format dates
-  if (keyLower.includes("date") || keyLower.includes("time")) {
-    try {
-      const date = new Date(value);
-      if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        });
-      }
-    } catch (e) {
-      // Not a valid date, return as is
-    }
-  }
-
-  // Format numbers with decimals
-  if (typeof value === "number") {
-    return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  }
-
-  return String(value);
 }
 
 /**
