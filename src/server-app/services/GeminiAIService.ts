@@ -3,6 +3,7 @@ import type {
   IAIService,
   AIQueryResult,
 } from "../../domain/services/IAIService.js";
+import { getGeminiToolDeclarations } from "../../domain/tools/index.js";
 
 /**
  * Implementation of IAIService using Google's Gemini AI.
@@ -37,89 +38,10 @@ export class GeminiAIService implements IAIService {
 
   /**
    * Tool/function declarations for Gemini function calling.
-   * Defines the available WMS query tools that the AI can invoke.
+   * Uses the centralized tool registry from the domain layer.
    */
   private getToolDeclarations() {
-    return [
-      {
-        name: "queryTodaysSales",
-        description:
-          "Get all sales transactions that occurred today, including revenue totals. Use this when the user asks about today's sales, revenue, or transactions.",
-        parameters: {
-          type: "object",
-          properties: {},
-          required: [],
-        },
-      },
-      {
-        name: "queryProductStock",
-        description:
-          "Check the current stock/inventory level for a specific product across all warehouses. Use this when the user asks about stock levels, inventory, or product availability. Requires either productId or sku.",
-        parameters: {
-          type: "object",
-          properties: {
-            productId: {
-              type: "string",
-              description: "The unique product identifier",
-            },
-            sku: {
-              type: "string",
-              description: "The Stock Keeping Unit (SKU) of the product",
-            },
-          },
-          required: [],
-        },
-      },
-      {
-        name: "queryLongestStockedProducts",
-        description:
-          "Get products that have been in stock the longest without being restocked. Use this when the user asks about old stock, stale inventory, or products that need attention.",
-        parameters: {
-          type: "object",
-          properties: {
-            limit: {
-              type: "number",
-              description: "Maximum number of products to return (default: 10)",
-            },
-          },
-          required: [],
-        },
-      },
-      {
-        name: "queryCustomerDeliveries",
-        description:
-          "Get all customer deliveries/sales for a specific date. Use this when the user asks about deliveries, shipments, or sales on a particular date.",
-        parameters: {
-          type: "object",
-          properties: {
-            date: {
-              type: "string",
-              description: "Date in ISO format (YYYY-MM-DD)",
-            },
-          },
-          required: ["date"],
-        },
-      },
-      {
-        name: "queryTheDatabase",
-        description:
-          "Calculate revenue and profitability for a specific month. Use this when the user asks about monthly revenue, sales totals, or profitability for a given month.",
-        parameters: {
-          type: "object",
-          properties: {
-            year: {
-              type: "number",
-              description: "Year (e.g., 2025)",
-            },
-            month: {
-              type: "number",
-              description: "Month number (1-12)",
-            },
-          },
-          required: ["year", "month"],
-        },
-      },
-    ];
+    return getGeminiToolDeclarations();
   }
 
   /**
